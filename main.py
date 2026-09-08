@@ -29,9 +29,6 @@ def oid(id_str):
         raise HTTPException(status_code=400, detail="Invalid id")
 
 
-# ------------------------------------------------------------------
-# Users
-# ------------------------------------------------------------------
 class SignupBody(BaseModel):
     username: str
     email: str
@@ -41,6 +38,11 @@ class SignupBody(BaseModel):
 class LoginBody(BaseModel):
     email: str
     password: str
+
+
+class ResetPasswordBody(BaseModel):
+    email: str
+    new_password: str
 
 
 @app.post("/users/signup")
@@ -73,9 +75,18 @@ def login(body: LoginBody):
     return {"ok": False, "error": "Incorrect password."}
 
 
-# ------------------------------------------------------------------
-# Pets & Customization
-# ------------------------------------------------------------------
+@app.post("/users/reset-password")
+def reset_password(body: ResetPasswordBody):
+    hashed = bcrypt.hashpw(body.new_password.encode("utf-8"), bcrypt.gensalt())
+    result = db.users.update_one(
+        {"email": body.email},
+        {"$set": {"password": hashed.decode("utf-8")}},
+    )
+    if result.matched_count == 0:
+        return {"ok": False, "error": "No account found with that email."}
+    return {"ok": True}
+
+
 class PetBody(BaseModel):
     user_id: str
     pet_name: str
@@ -86,6 +97,16 @@ class CustomizationBody(BaseModel):
     user_id: str
     pet_id: str
     appearance: str
+
+
+@app.get("/pets/user/{user_id}")
+def get_pet_for_user(user_id: str):
+    pet = db.pets.find_one({"user_id": oid(user_id)})
+    if pet:
+        pet["_id"] = str(pet["_id"])
+        pet["user_id"] = str(pet["user_id"])
+        return {"ok": True, "pet": pet}
+    return {"ok": True, "pet": None}
 
 
 @app.post("/pets")
@@ -116,9 +137,6 @@ def save_customization(body: CustomizationBody):
         return {"ok": False, "error": str(e)}
 
 
-# ------------------------------------------------------------------
-# Reminders
-# ------------------------------------------------------------------
 class ReminderBody(BaseModel):
     name: str
     text: str
@@ -147,9 +165,6 @@ def delete_reminder(name: str):
     return {"ok": True}
 
 
-# ------------------------------------------------------------------
-# Alarms
-# ------------------------------------------------------------------
 class AlarmBody(BaseModel):
     name: str
     message: str
@@ -178,9 +193,6 @@ def delete_alarm(name: str):
     return {"ok": True}
 
 
-# ------------------------------------------------------------------
-# Tasks
-# ------------------------------------------------------------------
 class TaskBody(BaseModel):
     user_id: str
     pet_id: str

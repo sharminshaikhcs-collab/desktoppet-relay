@@ -1,3 +1,26 @@
+# Environment / secrets
 .env
+
+# Build files
+build/
+dist/
+
+# Python cache
 __pycache__/
 *.pyc
+
+# Logs
+logs/
+*.log
+
+# macOS
+.DS_Store
+
+# Old Git backup
+.git-backup/
+
+# Relay project
+desktoppet-relay/
+
+# PyInstaller
+*.spec
